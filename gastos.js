@@ -3,11 +3,14 @@
    cada gasto se guarda como una lista compacta. */
 var G = (function () {
   var CLAVE = 'g', LIMITE = 4000;
-  var CARGO = { C: 'Comprador', V: 'Vendedor', E: 'Escribanía' };
   var MON = ['$', 'USD'];
 
-  function abrir(a) { return { id: a[0], fecha: '20' + a[1].slice(0, 2) + '-' + a[1].slice(2, 4) + '-' + a[1].slice(4), concepto: a[2], importe: a[3], moneda: a[4], cargo: a[5], cobrado: !!a[6], nota: a[7] || '', quien: a[8] || '' }; }
-  function cerrar(g) { return [g.id, g.fecha.slice(2).replace(/-/g, ''), g.concepto, g.importe, g.moneda, g.cargo, g.cobrado ? 1 : 0, g.nota || '', g.quien || '']; }
+  // Los gastos de la primera versión tenían 9 datos (con a cargo de / cobrado); se leen igual.
+  function abrir(a) {
+    if (a.length === 9) a = a.slice(0, 5).concat(a.slice(7));
+    return { id: a[0], fecha: '20' + a[1].slice(0, 2) + '-' + a[1].slice(2, 4) + '-' + a[1].slice(4), concepto: a[2], importe: a[3], moneda: a[4], nota: a[5] || '', quien: a[6] || '' };
+  }
+  function cerrar(g) { return [g.id, g.fecha.slice(2).replace(/-/g, ''), g.concepto, g.importe, g.moneda, g.nota || '', g.quien || '']; }
 
   function leer(t, tarjeta) {
     return t.get(tarjeta || 'card', 'shared', CLAVE, []).then(function (l) { return (l || []).map(abrir); });
@@ -32,10 +35,9 @@ var G = (function () {
   function plano(n) { return n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   function plata(n, m) { return MON[m] + ' ' + plano(n); }
   function dia(f) { return f.split('-').reverse().join('/'); }
-  function pendiente(g) { return g.cargo !== 'E' && !g.cobrado; }
-  function sumar(l, filtro) {
+  function sumar(l) {
     var s = [0, 0];
-    l.forEach(function (g) { if (!filtro || filtro(g)) s[g.moneda] += Math.round(g.importe * 100); });
+    l.forEach(function (g) { s[g.moneda] += Math.round(g.importe * 100); });
     return [s[0] / 100, s[1] / 100];
   }
   // Pesos y dólares nunca se mezclan ni se convierten.
@@ -55,5 +57,5 @@ var G = (function () {
     var c = t.getContext && t.getContext();
     if (c && c.theme) document.documentElement.setAttribute('data-color-mode', c.theme);
   }
-  return { CARGO: CARGO, MON: MON, leer: leer, cambiar: cambiar, numero: numero, plano: plano, plata: plata, dia: dia, pendiente: pendiente, sumar: sumar, texto: texto, el: el, tema: tema };
+  return { MON: MON, leer: leer, cambiar: cambiar, numero: numero, plano: plano, plata: plata, dia: dia, sumar: sumar, texto: texto, el: el, tema: tema };
 })();

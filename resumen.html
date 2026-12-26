@@ -1,12 +1,11 @@
 <!DOCTYPE html>
 <html lang="es" class="modal"><head><meta charset="utf-8"><title>Gastos por carpeta</title>
 <meta name="viewport" content="width=device-width">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=2">
 <script src="https://p.trellocdn.com/power-up.min.js"></script>
-<script src="gastos.js"></script></head>
+<script src="gastos.js?v=2"></script></head>
 <body><div id="app"><div class="tot" id="tot"></div>
 <div class="bar"><input id="q" type="search" placeholder="Buscar carpeta" aria-label="Buscar carpeta">
-<select id="v" aria-label="Mostrar"><option value="p">Con saldo a cobrar</option><option value="t">Todas con gastos</option></select>
 <button id="csv">Descargar para Excel</button><button id="cop">Copiar</button></div>
 <div class="sc" id="tabla"><p class="vac">Leyendo las tarjetas…</p></div></div>
 <script>
@@ -15,28 +14,28 @@ G.tema(t);
 function visibles() {
   var q = $('q').value.trim().toLowerCase();
   return filas.filter(function (f) {
-    return f.nombre.toLowerCase().indexOf(q) >= 0 && ($('v').value === 't' || f.gastos.some(G.pendiente));
+    return f.nombre.toLowerCase().indexOf(q) >= 0;
   });
 }
 function pintar() {
   var v = visibles(), todo = [].concat.apply([], v.map(function (f) { return f.gastos; }));
   $('tot').textContent = '';
-  [['Carpetas', String(v.length)], ['Total gastado', G.texto(G.sumar(todo))], ['Falta cobrar', G.texto(G.sumar(todo, G.pendiente)), 'p']].forEach(function (x) {
-    $('tot').append(el('div', { className: x[2] || '' }, [el('span', {}, [x[0]]), el('b', {}, [x[1]])]));
+  [['Carpetas', String(v.length)], ['Total gastado', G.texto(G.sumar(todo))]].forEach(function (x) {
+    $('tot').append(el('div', {}, [el('span', {}, [x[0]]), el('b', {}, [x[1]])]));
   });
   $('tabla').textContent = '';
   if (!v.length) { $('tabla').append(el('p', { className: 'vac' }, ['No hay carpetas para mostrar.'])); return; }
   $('tabla').append(el('table', {}, [
-    el('thead', {}, [el('tr', {}, [el('th', {}, ['Carpeta']), el('th', { className: 'n' }, ['Gastos']), el('th', { className: 'n' }, ['Total']), el('th', { className: 'n' }, ['Falta cobrar'])])]),
+    el('thead', {}, [el('tr', {}, [el('th', {}, ['Carpeta']), el('th', { className: 'n' }, ['Gastos']), el('th', { className: 'n' }, ['Total'])])]),
     el('tbody', {}, v.map(function (f) {
       return el('tr', {}, [el('td', {}, [el('button', { className: 'lk', onclick: function () { t.showCard(f.id); } }, [f.nombre]), el('small', {}, [f.lista])]),
-        el('td', { className: 'n' }, [String(f.gastos.length)]), el('td', { className: 'n' }, [G.texto(G.sumar(f.gastos))]), el('td', { className: 'n' }, [G.texto(G.sumar(f.gastos, G.pendiente))])]);
+        el('td', { className: 'n' }, [String(f.gastos.length)]), el('td', { className: 'n' }, [G.texto(G.sumar(f.gastos))])]);
     }))]));
 }
 function planilla(sep) {
-  var r = [['Carpeta', 'Lista', 'Fecha', 'Concepto', 'A cargo de', 'Moneda', 'Importe', 'Estado', 'Nota', 'Cargó']];
+  var r = [['Carpeta', 'Lista', 'Fecha', 'Concepto', 'Moneda', 'Importe', 'Nota', 'Cargó']];
   visibles().forEach(function (f) { f.gastos.forEach(function (g) {
-    r.push([f.nombre, f.lista, G.dia(g.fecha), g.concepto, G.CARGO[g.cargo], G.MON[g.moneda], String(g.importe).replace('.', ','), g.cargo === 'E' ? '' : g.cobrado ? 'Cobrado' : 'Pendiente', g.nota, g.quien]);
+    r.push([f.nombre, f.lista, G.dia(g.fecha), g.concepto, G.MON[g.moneda], String(g.importe).replace('.', ','), g.nota, g.quien]);
   }); });
   return r.map(function (x) { return x.map(function (c) {
     c = String(c).replace(/[\t\r\n]+/g, ' ');
@@ -44,7 +43,7 @@ function planilla(sep) {
     return sep === ';' ? '"' + c.replace(/"/g, '""') + '"' : c;
   }).join(sep); }).join('\r\n');
 }
-$('q').oninput = $('v').onchange = pintar;
+$('q').oninput = pintar;
 $('csv').onclick = function () {
   var u = URL.createObjectURL(new Blob(['\ufeff' + planilla(';')], { type: 'text/csv;charset=utf-8' }));
   var a = el('a', { href: u, download: 'Gastos por carpeta.csv' }); document.body.append(a); a.click(); a.remove();

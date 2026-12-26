@@ -1,26 +1,25 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Gastos de la carpeta</title>
 <script src="https://p.trellocdn.com/power-up.min.js"></script>
-<script src="gastos.js"></script></head>
+<script src="gastos.js?v=2"></script></head>
 <body><script>
 var ICONO = new URL('icono-gris.svg', location.href).href;
 TrelloPowerUp.initialize({
   'card-back-section': function (t) {
     return { title: 'Gastos de la carpeta', icon: ICONO,
-      content: { type: 'iframe', url: t.signUrl('./seccion.html'), height: 160 } };
+      content: { type: 'iframe', url: t.signUrl('./seccion.html?v=2'), height: 160 } };
   },
   'card-badges': function (t) {
     return G.leer(t).then(function (l) {
       if (!l.length) return [];
-      var p = G.sumar(l, G.pendiente), hay = p[0] || p[1];
-      return [{ icon: ICONO, text: hay ? 'A cobrar ' + G.texto(p) : 'Gastos ' + G.texto(G.sumar(l)), color: hay ? 'yellow' : null }];
+      return [{ icon: ICONO, text: 'Gastos ' + G.texto(G.sumar(l)) }];
     });
   },
   'board-buttons': function () {
     return [{
       icon: { dark: new URL('icono-blanco.svg', location.href).href, light: new URL('icono-oscuro.svg', location.href).href },
       text: 'Gastos', condition: 'always',
-      callback: function (t) { return t.modal({ title: 'Gastos por carpeta', url: './resumen.html', height: 620 }); }
+      callback: function (t) { return t.modal({ title: 'Gastos por carpeta', url: './resumen.html?v=2', height: 620 }); }
     }];
   }
 });
