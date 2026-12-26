@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Gastos</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="estilo.css">
+<script src="https://p.trellocdn.com/power-up.min.js"></script>
+<script src="gastos.js"></script></head>
+<body><div id="app"></div>
+<datalist id="conceptos">
+<option>Certificados registrales<option>Certificados administrativos<option>Libre deuda administración<option>Certificado AySA<option>Certificado ABL / ARBA<option>Certificado catastral<option>Copia de título antecedente<option>Copia de reglamento<option>Estudio de títulos<option>Legalización<option>Inscripción registral<option>Gestoría<option>Correo / moto
+</datalist>
+<script>
+var t = TrelloPowerUp.iframe(), app = document.getElementById('app'), el = G.el;
+var lista = [], editando = null, puede = true, error = '';   // editando: null | 'nuevo' | gasto
+G.tema(t);
+
+function hoy() { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+function fallo(e) {
+  error = e && e.message === 'LLENO' || /4096/.test(e && e.message || e)
+    ? 'No entra: esta tarjeta llegó al máximo de datos que permite Trello. Acortá notas o borrá algún gasto.'
+    : 'No se pudo guardar. Probá de nuevo.';
+  var p = app.querySelector('.err'); if (p) p.textContent = error;
+  t.sizeTo('#app').catch(function () {});
+}
+function guardar(fn) {
+  return G.cambiar(t, fn).then(function () { editando = null; error = ''; return cargar(); }).catch(fallo);
+}
+function total(rotulo, s, cl) { return el('div', { className: cl || '' }, [el('span', {}, [rotulo]), el('b', {}, [G.texto(s)])]); }
+
+function formulario() {
+  var g = editando === 'nuevo' ? { fecha: hoy(), concepto: '', importe: '', moneda: 0, cargo: 'C', nota: '' } : editando;
+  function ops(o, v) { return Object.keys(o).map(function (k) { return el('option', { value: k, selected: String(k) === String(v) }, [o[k]]); }); }
+  var concepto = el('input', { value: g.concepto, maxLength: 60, required: true, list: null });
+  concepto.setAttribute('list', 'conceptos');
+  var importe = el('input', { value: g.importe === '' ? '' : G.plano(g.importe), required: true, inputMode: 'decimal', placeholder: '119.000', autocomplete: 'off' });
+  var moneda = el('select', {}, ops({ 0: '$', 1: 'USD' }, g.moneda));
+  var cargo = el('select', {}, ops(G.CARGO, g.cargo));
+  var fecha = el('input', { type: 'date', value: g.fecha, required: true });
+  var nota = el('input', { value: g.nota, maxLength: 80 });
+  var ok = el('button', { type: 'submit', className: 'pr' }, ['Guardar']);
+  var bot = el('div', { className: 'bt' }, [ok, el('button', { type: 'button', onclick: function () { editando = null; error = ''; pintar(); } }, ['Cancelar'])]);
+  if (g.id) {
+    var b = el('button', { type: 'button', className: 'd pel' }, ['Eliminar']), seguro = false;
+    b.onclick = function () {
+      if (!seguro) { seguro = true; b.textContent = '¿Eliminar este gasto? Confirmar'; return; }
+      guardar(function (l) { return l.filter(function (x) { return x.id !== g.id; }); });
+    };
+    bot.append(b);
+  }
+  var f = el('form', {}, [
+    el('label', { className: 'w4' }, ['Concepto', concepto]), el('label', {}, ['Fecha', fecha]),
+    el('label', {}, ['Importe', importe]), el('label', {}, ['Moneda', moneda]), el('label', {}, ['A cargo de', cargo]),
+    el('label', { className: 'w6' }, ['Nota (opcional)', nota]), bot]);
+  importe.oninput = function () { importe.setCustomValidity(''); };
+  f.onsubmit = function (ev) {
+    ev.preventDefault();
+    var n = G.numero(importe.value);
+    if (!(n > 0)) { importe.setCustomValidity('Escribí el importe así: 50.400 o 50.400,50'); importe.reportValidity(); return; }
+    if (!concepto.value.trim()) { concepto.value = ''; concepto.reportValidity(); return; }
+    ok.disabled = true;
+    t.member('initials').catch(function () { return {}; }).then(function (m) {
+      var nuevo = { id: g.id || Date.now().toString(36).slice(-5) + Math.floor(Math.random() * 36).toString(36), fecha: fecha.value, concepto: concepto.value.trim(), importe: n, moneda: Number(moneda.value), cargo: cargo.value, cobrado: g.cobrado && cargo.value !== 'E', nota: nota.value.trim(), quien: g.quien || m.initials || '' };
+      return guardar(function (l) { return l.filter(function (x) { return x.id !== nuevo.id; }).concat(nuevo); });
+    }).then(function () { ok.disabled = false; });
+  };
+  setTimeout(function () { concepto.focus(); });
+  return f;
+}
+
+function pintar() {
+  app.textContent = '';
+  if (lista.length) {
+    app.append(el('div', { className: 'tot' }, [
+      total('Total', G.sumar(lista)),
+      total('Comprador', G.sumar(lista, function (g) { return g.cargo === 'C'; })),
+      total('Vendedor', G.sumar(lista, function (g) { return g.cargo === 'V'; })),
+      total('Falta cobrar', G.sumar(lista, G.pendiente), 'p')]));
+    app.append(el('div', { className: 'sc' }, [el('table', {}, [
+      el('thead', {}, [el('tr', {}, [el('th', {}, ['Fecha']), el('th', {}, ['Concepto']), el('th', {}, ['A cargo de']), el('th', { className: 'n' }, ['Importe']), el('th', {}, ['Estado'])])]),
+      el('tbody', {}, lista.map(function (g) {
+        var det = [g.nota, g.quien && 'cargó ' + g.quien].filter(Boolean).join(' · ');
+        var nombre = puede ? el('button', { className: 'lk', title: 'Editar', onclick: function () { editando = g; error = ''; pintar(); } }, [g.concepto]) : g.concepto;
+        var est = g.cargo === 'E' ? '—' : el('button', { className: 'e ' + (g.cobrado ? 'si' : 'no'), disabled: !puede, title: 'Cambiar estado', onclick: function () {
+          guardar(function (l) { l.forEach(function (x) { if (x.id === g.id) x.cobrado = !g.cobrado; }); return l; });
+        } }, [g.cobrado ? 'Cobrado' : 'Pendiente']);
+        return el('tr', {}, [el('td', { className: 'f' }, [G.dia(g.fecha)]), el('td', {}, [nombre, el('small', {}, [det])]), el('td', {}, [G.CARGO[g.cargo]]), el('td', { className: 'n' }, [G.plata(g.importe, g.moneda)]), el('td', {}, [est])]);
+      }))])]));
+  } else if (!editando) app.append(el('p', { className: 'vac' }, ['Todavía no hay gastos cargados.']));
+  if (editando) app.append(formulario());
+  app.append(el('p', { className: 'err', role: 'alert' }, [error]));
+  if (!editando && puede) app.append(el('button', { className: 'pr', onclick: function () { editando = 'nuevo'; error = ''; pintar(); } }, ['Agregar gasto']));
+  t.sizeTo('#app').catch(function () {});
+}
+function cargar() { return G.leer(t).then(function (l) { lista = l; if (!editando) pintar(); }); }
+
+puede = !t.memberCanWriteToModel || t.memberCanWriteToModel('card');
+t.render(function () { G.tema(t); return cargar(); });
+</script></body></html>

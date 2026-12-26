@@ -1,0 +1,40 @@
+:root{--f:#fff;--t:#172b4d;--t2:#596780;--b:#d5d9e0;--s:#f4f5f7;--a:#0c66e4;--at:#fff;--ok:#216e4e;--w:#974f0c;--r:#ae2e24}
+html[data-color-mode=dark]{--f:#242528;--t:#dfe1e6;--t2:#a3a8b2;--b:#45474d;--s:#303135;--a:#669df1;--at:#1f1f21;--ok:#7ee2b8;--w:#fbc828;--r:#fd9891;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--f)}
+body{font:14px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--t)}
+#app{padding:4px 2px 10px}
+.tot{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:8px}
+.tot div span{display:block;font-size:12px;color:var(--t2)}
+.tot b{font-variant-numeric:tabular-nums}
+.tot .p b{color:var(--w)}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--t2);text-align:left}
+th,td{padding:6px;border-bottom:1px solid var(--b);vertical-align:top}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.f{white-space:nowrap}
+td small{display:block;color:var(--t2)}
+button,input,select{font:inherit;color:var(--t)}
+button{border:1px solid var(--b);background:var(--s);border-radius:4px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--t2)}
+button.pr{background:var(--a);color:var(--at);border-color:var(--a);font-weight:600}
+button.pel{color:var(--r)}
+button.lk{border:0;background:none;padding:0;color:var(--a);text-align:left}
+button.lk:hover{text-decoration:underline}
+button.e{padding:1px 8px;font-size:12px;white-space:nowrap}
+button.e.si{color:var(--ok)}button.e.no{color:var(--w)}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+form{background:var(--s);border-radius:6px;padding:10px;margin-top:10px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+form label{font-size:12px;color:var(--t2);grid-column:span 2}
+form label.w3{grid-column:span 3}form label.w4{grid-column:span 4}form label.w6{grid-column:span 6}
+input:not([type=checkbox]),select{display:block;width:100%;margin-top:2px;padding:5px 7px;border:1px solid var(--b);border-radius:4px;background:var(--f)}
+.bt{grid-column:span 6;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bt .d{margin-left:auto}
+.err{color:var(--r);margin:8px 0 0}
+.vac{color:var(--t2);margin:4px 0 8px}
+.bar{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap;align-items:center}
+.bar input,.bar select{width:auto;margin:0}
+.bar input{flex:1;min-width:150px}
+.modal #app{padding:14px}
+@media(max-width:430px){form label,form label.w3,form label.w4{grid-column:span 6}}

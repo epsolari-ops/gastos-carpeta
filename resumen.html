@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" class="modal"><head><meta charset="utf-8"><title>Gastos por carpeta</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="estilo.css">
+<script src="https://p.trellocdn.com/power-up.min.js"></script>
+<script src="gastos.js"></script></head>
+<body><div id="app"><div class="tot" id="tot"></div>
+<div class="bar"><input id="q" type="search" placeholder="Buscar carpeta" aria-label="Buscar carpeta">
+<select id="v" aria-label="Mostrar"><option value="p">Con saldo a cobrar</option><option value="t">Todas con gastos</option></select>
+<button id="csv">Descargar para Excel</button><button id="cop">Copiar</button></div>
+<div class="sc" id="tabla"><p class="vac">Leyendo las tarjetas…</p></div></div>
+<script>
+var t = TrelloPowerUp.iframe(), el = G.el, filas = [], $ = function (i) { return document.getElementById(i); };
+G.tema(t);
+function visibles() {
+  var q = $('q').value.trim().toLowerCase();
+  return filas.filter(function (f) {
+    return f.nombre.toLowerCase().indexOf(q) >= 0 && ($('v').value === 't' || f.gastos.some(G.pendiente));
+  });
+}
+function pintar() {
+  var v = visibles(), todo = [].concat.apply([], v.map(function (f) { return f.gastos; }));
+  $('tot').textContent = '';
+  [['Carpetas', String(v.length)], ['Total gastado', G.texto(G.sumar(todo))], ['Falta cobrar', G.texto(G.sumar(todo, G.pendiente)), 'p']].forEach(function (x) {
+    $('tot').append(el('div', { className: x[2] || '' }, [el('span', {}, [x[0]]), el('b', {}, [x[1]])]));
+  });
+  $('tabla').textContent = '';
+  if (!v.length) { $('tabla').append(el('p', { className: 'vac' }, ['No hay carpetas para mostrar.'])); return; }
+  $('tabla').append(el('table', {}, [
+    el('thead', {}, [el('tr', {}, [el('th', {}, ['Carpeta']), el('th', { className: 'n' }, ['Gastos']), el('th', { className: 'n' }, ['Total']), el('th', { className: 'n' }, ['Falta cobrar'])])]),
+    el('tbody', {}, v.map(function (f) {
+      return el('tr', {}, [el('td', {}, [el('button', { className: 'lk', onclick: function () { t.showCard(f.id); } }, [f.nombre]), el('small', {}, [f.lista])]),
+        el('td', { className: 'n' }, [String(f.gastos.length)]), el('td', { className: 'n' }, [G.texto(G.sumar(f.gastos))]), el('td', { className: 'n' }, [G.texto(G.sumar(f.gastos, G.pendiente))])]);
+    }))]));
+}
+function planilla(sep) {
+  var r = [['Carpeta', 'Lista', 'Fecha', 'Concepto', 'A cargo de', 'Moneda', 'Importe', 'Estado', 'Nota', 'Cargó']];
+  visibles().forEach(function (f) { f.gastos.forEach(function (g) {
+    r.push([f.nombre, f.lista, G.dia(g.fecha), g.concepto, G.CARGO[g.cargo], G.MON[g.moneda], String(g.importe).replace('.', ','), g.cargo === 'E' ? '' : g.cobrado ? 'Cobrado' : 'Pendiente', g.nota, g.quien]);
+  }); });
+  return r.map(function (x) { return x.map(function (c) {
+    c = String(c).replace(/[\t\r\n]+/g, ' ');
+    if (/^[=+\-@]/.test(c)) c = "'" + c;              // que Excel no lo tome como fórmula
+    return sep === ';' ? '"' + c.replace(/"/g, '""') + '"' : c;
+  }).join(sep); }).join('\r\n');
+}
+$('q').oninput = $('v').onchange = pintar;
+$('csv').onclick = function () {
+  var u = URL.createObjectURL(new Blob(['\ufeff' + planilla(';')], { type: 'text/csv;charset=utf-8' }));
+  var a = el('a', { href: u, download: 'Gastos por carpeta.csv' }); document.body.append(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+};
+$('cop').onclick = function () {
+  var x = el('textarea', { value: planilla('\t') }); document.body.append(x); x.select();
+  var ok = document.execCommand('copy'); x.remove();
+  $('cop').textContent = ok ? 'Copiado' : 'No se pudo copiar';
+  setTimeout(function () { $('cop').textContent = 'Copiar'; }, 2000);
+};
+Promise.all([t.cards('id', 'name', 'idList'), t.lists('id', 'name')]).then(function (r) {
+  var listas = {}; r[1].forEach(function (l) { listas[l.id] = l.name; });
+  return Promise.all(r[0].map(function (c) {
+    return G.leer(t, c.id).then(function (g) { return { id: c.id, nombre: c.name, lista: listas[c.idList] || '', gastos: g }; });
+  }));
+}).then(function (f) {
+  filas = f.filter(function (x) { return x.gastos.length; }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+  pintar();
+}).catch(function () { $('tabla').textContent = 'No se pudieron leer las tarjetas. Cerrá y volvé a abrir.'; });
+</script></body></html>
